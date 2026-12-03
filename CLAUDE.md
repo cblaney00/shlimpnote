@@ -214,7 +214,7 @@ Ask him before changing the look.
 - "Ask for a change" requests become issues (label `from-shlimpnote`) in shlimpnote-data;
   a closed issue shows as Done in her app. To work on them:
   `sudo -u insideabush -H gh issue list --repo cblaney00/shlimpnote-data`.
-- **Instruction manual**: `~/Downloads/ShlimpNote-Manual.html` (made 2026-11-10 by a
+- **Instruction manual**: `~/Downloads/Projects/ShlimpNote/ShlimpNote-Manual.html` (made 2026-11-10 by a
   script, pictures embedded). Regenerate it if installing/connecting changes.
 - Files: `index.html` (shell), `style.css` (all looks), `scene.js` (the jungle and creatures, SVG), `app.js` (everything else: store,
   pages as `VIEWS.<page>`, checklist/edit/undo helpers, change requests),
