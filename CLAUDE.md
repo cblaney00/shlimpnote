@@ -19,7 +19,7 @@ calendar ... check off multiple things per day, the meds tab should also be cond
 this". Replaced the Meds page; mint. Month calendar, each day up to today shows "ticked/total"
 (his pick: a count, not dots/fill; green bubble = all done); click a past day to see/fix its
 ticks; right card = that day's checklist; "Things to tick" = add/rename/dose/times/drag/remove.
-Everything ticked is in `S.meds` (`{id,name,dose,times}`, time `"Once"` = "Once a day", button
+2026-12-07, his ask: "tell her what time she took her meds, just like fatchat": a ticked button shows the time it was ticked (`doseAt`, `.dose-at`; the tick value is `Date.now()`, old ticks of `1` show none). Everything ticked is in `S.meds` (`{id,name,dose,times}`, time `"Once"` = "Once a day", button
 "Done") with ticks in `S.medLog` — habits and meds share it. Shower (`h-shower`, once) and Brush
 teeth (`h-teeth`, Morning + Bedtime) are added once by `seedDaily` (synced flag `S.dailySeeded`,
 runs after the first sync). `?page=meds`/old saved page map to `daily`. Android home-screen

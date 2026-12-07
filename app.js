@@ -320,12 +320,16 @@ function toggleDose(m, t, k = dayKey()) {
   const id = m.id + "|" + t;
   if (log[id]) delete log[id]; else log[id] = Date.now();
 }
+// When it was ticked (his ask 2026-12-07: "tell her what time she took her meds, just like fatchat").
+// Ticks store Date.now(); very old ticks stored 1, which shows no time.
+const doseAt = (m, t, k) => { const v = (S.medLog[k] || {})[m.id + "|" + t]; return v > 1e12 ? clock(v) : ""; };
 function doseButton(m, t, k = dayKey()) {
   const on = !!(S.medLog[k] || {})[m.id + "|" + t];
-  const b = h(`<button data-key="dose-${m.id}-${t}-${k}" class="dose ${on ? "on" : ""}"><span class="check ${on ? "on" : ""}"></span>${t === "Once" ? "Done" : esc(t)}</button>`);
+  const b = h(`<button data-key="dose-${m.id}-${t}-${k}" class="dose ${on ? "on" : ""}"><span class="check ${on ? "on" : ""}"></span>${t === "Once" ? "Done" : esc(t)}<span class="dose-at">${doseAt(m, t, k)}</span></button>`);
   b.addEventListener("click", () => {
     toggleDose(m, t, k);
     b.classList.toggle("on"); $(".check", b).classList.toggle("on");
+    $(".dose-at", b).textContent = doseAt(m, t, k);
     save(); drawNav(); dayCount(k);
   });
   return b;
@@ -1068,7 +1072,7 @@ function demoData() {
   const d = blank(), k = (n) => dayKey(addDays(new Date(), n));
   d.meds = [{ id: "h-shower", name: "Shower", dose: "", times: ["Once"] }, { id: "h-teeth", name: "Brush teeth", dose: "", times: ["Morning", "Bedtime"] }, { id: "m1", name: "Vitamin D", dose: "1000 IU", times: ["Morning"] }, { id: "m2", name: "Sertraline", dose: "50 mg", times: ["Morning", "Evening"] }];
   d.dailySeeded = true;
-  d.medLog[k(0)] = { "m1|Morning": 1, "h-teeth|Morning": 1 };
+  d.medLog[k(0)] = { "m1|Morning": new Date().setHours(8, 14, 0, 0), "h-teeth|Morning": new Date().setHours(7, 52, 0, 0) };
   for (let i = 1; i < 12; i++) d.medLog[k(-i)] = { "m1|Morning": 1, "m2|Morning": 1, "h-teeth|Morning": 1, ...(i % 2 ? { "m2|Evening": 1, "h-shower|Once": 1, "h-teeth|Bedtime": 1 } : {}) };
   for (const s of [-60, -31, -3]) for (let i = 0; i < 5; i++) d.cycle.flow[k(s + i)] = i < 2 ? 3 - i : 1;
   d.lists.chores = [{ id: "c1", text: "Water the plants", repeat: "weekly" }, { id: "c2", text: "Laundry" }, { id: "c3", text: "Wipe the counters", repeat: "daily" }, { id: "c4", text: "Take the bins out", done: true, doneOn: k(0) }];

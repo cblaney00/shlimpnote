@@ -970,3 +970,8 @@ html:not(.locked) #lock { display: none; }
 .side-row.fed-past { display: flex; flex-direction: row; justify-content: flex-start; gap: 18px; padding: 10px 14px; }
 .who-pick { justify-content: center; gap: 14px; margin: 10px 0 4px; }
 .who-pick .btn { font-size: 1.2rem; padding: 14px 26px; }
+
+/* The time a dose was ticked (his ask, 2026-12-07: "tell her what time she took her meds, just
+   like fatchat"). Small and soft, on the same line, only shown once ticked. */
+.dose-at { font-size: .78em; font-weight: 600; opacity: .85; margin-left: 6px; }
+.dose-at:empty { display: none; }
