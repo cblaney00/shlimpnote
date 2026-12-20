@@ -993,3 +993,16 @@ html:not(.locked) #lock { display: none; }
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
 }
 .j-open { max-width: 860px; gap: 10px; }
+
+/* Ask for a change, like Principia's report menu (his ask, 2026-12-20): pick a kind, then write. */
+.kind-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn.kind { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; padding: 14px 22px; }
+.kind-icon { font-size: 1.6rem; line-height: 1; font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.kind-icon.big { font-size: 2.2rem; }
+.tag.kind-tag { background: color-mix(in srgb, var(--tone) 60%, white); }
+.req-reply {
+  margin-top: 6px; padding: 10px 14px; border-radius: 18px; white-space: pre-wrap; overflow-wrap: anywhere;
+  background: color-mix(in srgb, var(--mint) 55%, white); box-shadow: inset 0 -3px 0 rgba(110, 70, 160, .12);
+}
+.req-reply b { display: block; font-size: .85rem; color: var(--muted); }
+@media (max-width: 760px) { .btn.kind { width: 100%; } }

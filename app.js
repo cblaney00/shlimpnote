@@ -111,6 +111,7 @@ function drawNav() {
 }
 
 function go(id) {
+  if (id === "ask" && current !== "ask") { askFrom = current; S.ui.askKind = ""; sendRequests(); }
   if (id === "journal" && current !== "journal") { S.ui.jday = null; S.ui.jpick = false; }
   current = id;
   S.ui.page = id; save();
@@ -1053,8 +1054,9 @@ async function sendRequestsOnce() {
       const res = await gh("/issues", {
         method: "POST",
         body: JSON.stringify({
-          title: r.text.replace(/\s+/g, " ").slice(0, 70) + (r.text.length > 70 ? "…" : ""),
-          body: r.text + "\n\n— sent from ShlimpNote, " + new Date(r.at).toLocaleString(),
+          title: (KINDS[r.kind] ? `[${KINDS[r.kind].tag}] ` : "") + r.text.replace(/\s+/g, " ").slice(0, 70) + (r.text.length > 70 ? "…" : ""),
+          body: r.text + "\n\n— sent from ShlimpNote, " + new Date(r.at).toLocaleString() +
+            (KINDS[r.kind] ? `\nKind: ${KINDS[r.kind].tag}` : "") + (r.page ? `\nShe was on: ${r.page}` : "") + (r.device ? `\nOn her: ${r.device}` : ""),
           labels: ["from-shlimpnote"],
         }),
       });
@@ -1075,25 +1077,69 @@ async function sendRequestsOnce() {
       if (res.ok) { const j = await res.json(); const c = cur(r); if (j.state === "closed" && c.status === "sent" && !c.push) { c.status = "done"; changed = true; } }
     } catch (e) { break; }
   }
+  // His replies (like Principia's "Claude: what changed"): the newest comment on the issue
+  // shows under her request. A done one is looked at once more after it closes, then left.
+  for (const r of S.requests.filter((r) => r.issue && (r.status !== "done" || !r.replyDone)).slice(0, 15)) {
+    try {
+      const res = await gh(`/issues/${r.issue}/comments?per_page=100`);
+      if (!res.ok) continue;
+      const list = await res.json(), last = list[list.length - 1];
+      const c = cur(r);
+      if (last && c.reply !== last.body) { c.reply = last.body; changed = true; }
+      if (c.status === "done" && !c.replyDone) { c.replyDone = true; changed = true; }
+    } catch (e) { break; }
+  }
   if (changed) { save(); if (current === "ask") refresh(); }
 }
 
+/* Her request kinds (his ask, 2026-12-20: "a request function similar to how principia rpg
+   does it": Report a bug / Feature request / Give feedback, each with its own hint). */
+const KINDS = {
+  broken: { icon: "🐞", btn: "Something's broken", tag: "Broken", hint: "What happened, and what did you expect? The page you were just on is sent with it.", ph: "e.g. When I tick Shower on my phone it un-ticks itself" },
+  idea: { icon: "💡", btn: "I have an idea", tag: "Idea", hint: "Something new you'd like ShlimpNote to do, or a page you'd like changed. Say it however you like.", ph: "e.g. Could the journal let me add a photo?" },
+  feedback: { icon: "💬", btn: "Just some feedback", tag: "Feedback", hint: "What you like, what feels off, what's annoying. Anything at all.", ph: "e.g. I love the jelly buttons but the jungle is a bit busy" },
+};
+let askFrom = ""; // the page she was on before opening Ask for a change
+
 VIEWS.ask = (el) => {
-  const card = h(`<div class="card stack">
-      <div>Something not working, or something you'd like ShlimpNote to do? Write it here and it goes straight to the person who makes it.</div>
-      <textarea class="grow" rows="3" placeholder="e.g. Could the meds page remind me in the evening?"></textarea>
-      <div class="row"><button class="btn">Send</button><span class="muted small" data-msg></span></div>
-    </div>`);
-  const t = $("textarea", card);
-  $(".btn", card).addEventListener("click", () => {
-    const v = t.value.trim();
-    if (!v) { t.focus(); return; }
-    S.requests.unshift({ id: uid(), text: v, at: Date.now(), status: "waiting" });
-    refresh();
-    sendRequests();
-    const m = $("[data-msg]"); if (m) m.textContent = "Thank you — it's on its way.";
-  });
-  el.appendChild(card);
+  const kind = KINDS[S.ui.askKind] ? S.ui.askKind : "";
+  if (!kind) {
+    const pick = h(`<div class="card stack">
+        <div>Something not working, or something you'd like ShlimpNote to do? It goes straight to the person who makes it, and his answer shows up here.</div>
+        <div class="kind-row"></div>
+        ${S.ui.askSent ? `<div class="muted">Thank you — it's on its way.</div>` : ""}
+      </div>`);
+    S.ui.askSent = false;
+    Object.entries(KINDS).forEach(([k, v]) => {
+      const b = h(`<button class="btn kind" data-key="kind-${k}"><span class="kind-icon">${v.icon}</span>${v.btn}</button>`);
+      b.addEventListener("click", () => { S.ui.askKind = k; refresh(); setTimeout(() => { const t = $("#page textarea"); if (t) t.focus(); }, 30); });
+      $(".kind-row", pick).appendChild(b);
+    });
+    el.appendChild(pick);
+  } else {
+    const K = KINDS[kind];
+    const card = h(`<div class="card stack">
+        <div class="row" style="gap:12px"><span class="kind-icon big">${K.icon}</span><b style="font-size:1.2rem">${K.btn}</b></div>
+        <div class="muted">${K.hint}</div>
+        <textarea class="grow" rows="3" placeholder="${esc(K.ph)}"></textarea>
+        <div class="row"><button class="btn" data-send>Send</button><button class="link" data-back>‹ Back</button></div>
+      </div>`);
+    const t = $("textarea", card);
+    t.value = S.ui.askDraft || "";
+    t.addEventListener("input", () => { S.ui.askDraft = t.value; save(); });
+    $("[data-back]", card).addEventListener("click", () => { S.ui.askKind = ""; refresh(); });
+    $("[data-send]", card).addEventListener("click", () => {
+      const v = t.value.trim();
+      if (!v) { t.focus(); return; }
+      const from = pages().find((p) => p.id === askFrom);
+      const phone = matchMedia("(max-width: 760px), (hover: none)").matches;
+      S.requests.unshift({ id: uid(), kind, text: v, at: Date.now(), status: "waiting", page: from ? from.name : "", device: phone ? "phone" : "computer" });
+      S.ui.askKind = ""; S.ui.askDraft = ""; S.ui.askSent = true;
+      refresh();
+      sendRequests();
+    });
+    el.appendChild(card);
+  }
 
   if (S.requests.length) {
     const words = { waiting: "Waiting to send", sent: "Sent", done: "Done" };
@@ -1101,7 +1147,7 @@ VIEWS.ask = (el) => {
     // His ask (2026-11-11): she ticks a request off herself once it's done; that also
     // closes it on GitHub (untick opens it again).
     S.requests.forEach((r) => {
-      const row = h(`<div class="req" data-id="req-${r.id}"><button class="check ${r.status === "done" ? "on" : ""}" aria-label="Done"></button><div class="req-body"><div><span class="tag ${r.status}">${words[r.status]}</span> <span class="muted small">${fmtTime(r.at)}</span></div><div style="white-space:pre-wrap">${esc(r.text)}</div></div></div>`);
+      const row = h(`<div class="req" data-id="req-${r.id}"><button class="check ${r.status === "done" ? "on" : ""}" aria-label="Done"></button><div class="req-body"><div><span class="tag ${r.status}">${words[r.status]}</span>${KINDS[r.kind] ? ` <span class="tag kind-tag">${KINDS[r.kind].icon} ${KINDS[r.kind].tag}</span>` : ""} <span class="muted small">${fmtTime(r.at)}</span></div><div style="white-space:pre-wrap">${esc(r.text)}</div>${r.reply ? `<div class="req-reply"><b>His answer</b><div>${esc(r.reply)}</div></div>` : ""}</div></div>`);
       $(".check", row).addEventListener("click", () => {
         if (r.status === "done") { r.status = r.issue ? "sent" : "waiting"; if (r.issue) r.push = "open"; }
         else { r.status = "done"; if (r.issue) r.push = "closed"; }
@@ -1125,6 +1171,10 @@ function demoData() {
   d.goals = [{ id: "g1", title: "Read 12 books this year", steps: [{ id: "s1", text: "Pick the first three", done: true }, { id: "s2", text: "Finish book one", done: true }, { id: "s3", text: "Join the library" }] }, { id: "g3", title: "Ask about a bigger place", steps: [] }, { id: "g2", title: "Learn to make sourdough", done: true, steps: [{ id: "s4", text: "Feed the starter", done: true }] }];
   d.notes = [{ id: "n1", title: "Gift ideas", body: "Candle from that shop on 5th\nThe blue scarf", updated: Date.now() - 4e6, pinned: true }, { id: "n2", title: "Recipes to try", body: "Lemon orzo\nMiso soup", updated: Date.now() - 9e7 }];
   d.ui.note = "n1";
+  d.requests = [
+    { id: "r2", kind: "broken", text: "The journal moves sideways on my phone", at: Date.now() - 3e5, status: "sent", issue: 1, page: "Journal", device: "phone" },
+    { id: "r1", kind: "idea", text: "Could the meds buttons show what time I took them?", at: Date.now() - 9e8, status: "done", issue: 2, reply: "Done! Each ticked button now shows the time, like 8:14 AM." },
+  ];
   d.journal[k(-1)] = { text: "Quiet day. Went for a long walk.", mood: "Good" };
   d.journal[k(0)] = { emoji: "😊", text: "Slept in, made pancakes and finally finished the book I've been reading for weeks, the ending was so much better than I expected and I cried a little bit on the couch\nThen the cats knocked over the plant." };
   d.journal[k(-3)] = { emoji: "🥱", text: "Long shift. Too tired to write much." };

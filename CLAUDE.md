@@ -28,7 +28,13 @@ click a day for light → medium → heavy → clear; predicts the next period f
 average cycle, dashed days = expected), **Notes** (list + search + pin, autosaves),
 **Chores** (checklist; a chore can repeat every day / every week and comes back by
 itself), **Work** (checklist), **Goals** (each goal is a box she ticks off — her ask 2026-11-13: "be able to click on [a goal] and have it check off the list ... should not be measured in percentage points, it should just be a box that can be checked off". No % or bars anywhere. Jelly tick before the title on the Goals page; on Today's Goals card tapping anywhere on the goal ticks it (`tickGoal`). Done = struck through, sinks to the bottom; `g.done`. Optional steps under a goal still work),
-**Journal** (one entry per day with a mood).
+**Journal** (one entry per day with a mood). 2026-12-20, his ask ("her journal can be scrolled
+sideways ... function similarly to the notes app in either android or apple where it gives the date
+of the journal and a preview of the text"): opens on a **list** (`journalList`): month headings, each
+entry a card with its feeling emoji, "Today"/"Yesterday"/full date, the feeling word and two lines of
+preview; "Write/Open today's entry" at the top, search once there are 4+. Tapping opens it
+(`S.ui.jday`), "‹ All entries" goes back; Today's Journal card opens today's directly. The sideways
+scroll was a long nowrap first line stretching the `.split` column on phones (`.split > * { min-width: 0 }`).
 **FatChat** (2026-11-18, his ask: "the schlimpnote that you open depends on the password that
 you type ... a profile but only for something to keep track of if we fed the cats and when";
 "it should be titled FatChat", "both of us", "two buttons, one for the morning and one for the
@@ -52,6 +58,15 @@ this release that says Justus into Christian.
 **Ask for a change** (sidebar bottom, his ask): she types a request; it is sent to him
 as an issue in a private GitHub repo (see "How it is built"). Her past requests show with
 Waiting / Sent / Done (Done = he closed the issue).
+2026-12-20, his ask: "a request function similar to how principia rpg does it": she first picks
+**Something's broken / I have an idea / Just some feedback** (`KINDS`, each with its own hint),
+then writes. The issue title starts `[Broken]`/`[Idea]`/`[Feedback]` and the body says which page
+she was on (`askFrom`) and phone or computer. **The newest comment on the issue shows under her
+request as "His answer"** (Principia's "Claude: what changed").
+**Working her requests (every session, like Principia's reports):** `sudo -u insideabush -H gh issue
+list --repo cblaney00/shlimpnote-data`. Broken: fix it. Idea/feedback: tell him and build it only once
+he says so. When one is done: `gh issue comment N --body "<plain words: what changed>"` (she reads it,
+so write to her, short and friendly), then `gh issue close N`, and log it in `docs/todo.md` → Done.
 
 His rules for how it feels (2026-11-10), carried over from what he learned making
 VibeNote (`../vibenote/CLAUDE.md`):
