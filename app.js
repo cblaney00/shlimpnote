@@ -465,8 +465,8 @@ VIEWS.today = (el) => {
   const j = S.journal[dayKey()];
   const jc = h(`<div class="card" style="--tone:var(--blush)"><h2><span class="nav-dot" style="background:var(--blush)"></span>Journal ${feelingOf(j)}</h2></div>`);
   jc.appendChild(j && j.text
-    ? emptyLink(j.text.slice(0, 120) + (j.text.length > 120 ? "…" : ""), "Keep writing", "journal")
-    : emptyLink("How are you today?", "Write", "journal"));
+    ? emptyLink(j.text.slice(0, 120) + (j.text.length > 120 ? "…" : ""), "Keep writing", "journal", openToday)
+    : emptyLink("How are you today?", "Write", "journal", openToday));
   grid.appendChild(jc);
 
   // Goals
@@ -526,11 +526,12 @@ VIEWS.fatchat = (el) => {
 // While FatChat is open, check for the other person's ticks every 20 s.
 setInterval(() => { if (current === "fatchat" && document.visibilityState === "visible" && $("#lock").hidden) syncNow(); }, 20000);
 
-function emptyLink(text, btn, page) {
+function emptyLink(text, btn, page, then) {
   const d = h(`<div class="row" style="justify-content:space-between"><span class="muted">${esc(text)}</span><button class="link">${esc(btn)} ›</button></div>`);
-  $("button", d).addEventListener("click", () => go(page));
+  $("button", d).addEventListener("click", () => { go(page); if (then) then(); });
   return d;
 }
+const openToday = () => { S.ui.jday = dayKey(); refresh(); };
 
 VIEWS.daily = (el) => {
   // Showers, teeth and meds on one calendar: each day shows how many ticks of the total.
@@ -772,21 +773,61 @@ const FEELINGS = [
 const OLD_MOOD_EMOJI = { Great: "🤩", Good: "😊", Okay: "🙂", Low: "😔", Rough: "😣" };
 const feelingOf = (e) => (e && (e.emoji || OLD_MOOD_EMOJI[e.mood])) || "";
 
-VIEWS.journal = (el) => {
+/* His ask (2026-12-20): like the Notes app on a phone. Journal opens on a list of her
+   entries (feeling, date, a preview of what she wrote); tapping one opens it, "‹ All
+   entries" goes back. S.ui.jday = the open day, null = the list. */
+const jDate = (d) => {
+  const today = dayKey(), n = daysBetween(d, today);
+  if (n === 0) return "Today";
+  if (n === 1) return "Yesterday";
+  return fmtDay(d, { weekday: "long", day: "numeric", month: "long", ...(d.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" } : {}) });
+};
+
+function journalList(el) {
   const today = dayKey();
-  const k = S.ui.jday || today;
-  const wrap = h(`<div class="split"></div>`);
-  const side = h(`<div class="side-list"></div>`);
-  const keys = Object.keys(S.journal).filter((d) => (S.journal[d].text || "").trim() || feelingOf(S.journal[d]));
-  if (!keys.includes(today)) keys.push(today);
-  keys.sort().reverse().forEach((d) => {
-    const e = S.journal[d] || {};
-    const f = feelingOf(e);
-    const r = h(`<button data-key="jday-${d}" class="side-row ${d === k ? "on" : ""}"><b>${f ? `<span class="j-emoji-small">${f}</span>` : ""}${d === today ? "Today" : fmtDay(d)}</b><span>${esc((e.text || "").split("\n")[0] || "Nothing written yet")}</span></button>`);
-    r.addEventListener("click", () => { S.ui.jday = d; S.ui.jpick = false; refresh(); });
-    side.appendChild(r);
-  });
-  wrap.appendChild(side);
+  const keys = Object.keys(S.journal).filter((d) => (S.journal[d].text || "").trim() || feelingOf(S.journal[d])).sort().reverse();
+  const top = h(`<div class="stack j-top">
+      <button class="btn j-new" data-key="j-today">${keys.includes(today) ? "Open today's entry" : "Write today's entry"}</button>
+      ${keys.length > 3 ? `<input class="field" data-q placeholder="Search your journal" value="${esc(S.ui.jsearch || "")}">` : ""}
+    </div>`);
+  $(".j-new", top).addEventListener("click", () => { S.ui.jday = today; S.ui.jpick = false; refresh(); $("#main").scrollTop = 0; });
+  el.appendChild(top);
+  const list = h(`<div class="j-list"></div>`);
+  const draw = () => {
+    const needle = (S.ui.jsearch || "").toLowerCase();
+    list.innerHTML = "";
+    const shown = keys.filter((d) => !needle || (S.journal[d].text || "").toLowerCase().includes(needle));
+    if (!shown.length) list.appendChild(h(`<div class="empty">${keys.length ? "Nothing matches." : "No entries yet. Tap the button above to write your first one."}</div>`));
+    let month = "";
+    shown.forEach((d) => {
+      const e = S.journal[d];
+      const m = fmtDay(d, { month: "long", year: "numeric" });
+      if (m !== month) { month = m; list.appendChild(h(`<div class="j-month">${m}</div>`)); }
+      const f = feelingOf(e), word = (FEELINGS.find((x) => x[0] === f) || ["", ""])[1];
+      const text = (e.text || "").trim();
+      const r = h(`<button class="card j-row" data-key="jday-${d}">
+          <span class="j-row-emoji">${f || "📝"}</span>
+          <span class="j-row-body"><b>${jDate(d)}</b>${word ? `<small class="muted">${word}</small>` : ""}<span class="j-preview">${text ? esc(text) : "<i>Nothing written yet</i>"}</span></span>
+        </button>`);
+      r.addEventListener("click", () => { S.ui.jday = d; S.ui.jpick = false; refresh(); $("#main").scrollTop = 0; });
+      list.appendChild(r);
+    });
+    if (window.Squish) Squish.breathe(list);
+  };
+  const qi = $("[data-q]", top);
+  if (qi) qi.addEventListener("input", () => { S.ui.jsearch = qi.value; draw(); });
+  draw();
+  el.appendChild(list);
+}
+
+VIEWS.journal = (el) => {
+  if (!S.ui.jday) { journalList(el); return; }
+  const today = dayKey();
+  const k = S.ui.jday;
+  const wrap = h(`<div class="stack j-open"></div>`);
+  const back = h(`<div><button class="link" data-key="j-back">‹ All entries</button></div>`);
+  $("button", back).addEventListener("click", () => { S.ui.jday = null; S.ui.jpick = false; refresh(); $("#main").scrollTop = 0; });
+  wrap.appendChild(back);
 
   const entry = S.journal[k] || { text: "" };
   const feeling = feelingOf(entry);
@@ -1085,6 +1126,10 @@ function demoData() {
   d.notes = [{ id: "n1", title: "Gift ideas", body: "Candle from that shop on 5th\nThe blue scarf", updated: Date.now() - 4e6, pinned: true }, { id: "n2", title: "Recipes to try", body: "Lemon orzo\nMiso soup", updated: Date.now() - 9e7 }];
   d.ui.note = "n1";
   d.journal[k(-1)] = { text: "Quiet day. Went for a long walk.", mood: "Good" };
+  d.journal[k(0)] = { emoji: "😊", text: "Slept in, made pancakes and finally finished the book I've been reading for weeks, the ending was so much better than I expected and I cried a little bit on the couch\nThen the cats knocked over the plant." };
+  d.journal[k(-3)] = { emoji: "🥱", text: "Long shift. Too tired to write much." };
+  d.journal[k(-6)] = { emoji: "🍄", text: "Rainy and cosy. Tea, blanket, the cats on my lap all afternoon." };
+  d.journal[k(-40)] = { emoji: "🌸", text: "First day of the new routine." };
   const at = (n, hr, mi) => { const x = addDays(new Date(), n); x.setHours(hr, mi, 0, 0); return +x; };
   d.fed[k(0)] = { morning: { by: "Christian", at: at(0, 8, 14) } };
   for (let i = 1; i < 6; i++) d.fed[k(-i)] = { morning: { by: i % 2 ? "Justus" : "Christian", at: at(-i, 7, 40 + i) }, ...(i !== 3 ? { night: { by: i % 2 ? "Christian" : "Justus", at: at(-i, 20, 10 + i * 3) } } : {}) };

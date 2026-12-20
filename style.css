@@ -975,3 +975,21 @@ html:not(.locked) #lock { display: none; }
    like fatchat"). Small and soft, on the same line, only shown once ticked. */
 .dose-at { font-size: .78em; font-weight: 600; opacity: .85; margin-left: 6px; }
 .dose-at:empty { display: none; }
+
+/* Journal as a list, like a phone's Notes app (his ask, 2026-12-20). Also: nothing in a
+   two-column page may push the page wider than the screen ("her journal can be scrolled
+   sideways"): a long first line used to stretch the list column on phones. */
+.split > *, .side-row, .req-body { min-width: 0; }
+.j-top { margin-bottom: 14px; max-width: 760px; }
+.j-new { align-self: flex-start; font-size: 1.1rem; padding: 12px 22px; }
+.j-list { display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
+.j-month { font-weight: 800; color: var(--muted); font-size: .9rem; margin: 10px 4px 0; text-transform: uppercase; letter-spacing: .04em; }
+.j-row { display: flex; gap: 14px; align-items: flex-start; text-align: left; width: 100%; cursor: pointer; }
+.j-row-emoji { font-size: 2.2rem; line-height: 1; flex: none; font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.j-row-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.j-row-body b { font-size: 1.1rem; }
+.j-preview {
+  color: var(--ink); opacity: .85; overflow-wrap: anywhere; white-space: pre-line;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+.j-open { max-width: 860px; gap: 10px; }
