@@ -243,3 +243,8 @@ Ask him before changing the look.
   `firefox --headless --no-remote -profile <scratch dir> --window-size=1280,860 --screenshot <png> "http://localhost:8642/?demo&page=<page>"`.
   The first render is not animated so the shot isn't blank.
 - Check syntax: `nix develop /home/insideabush/nixos-config#vibe-web --command node --check app.js`.
+
+## Shared learnings (all his apps and games)
+
+Read `../SHARED-LEARNINGS.md` before building something new; add a line there when you learn
+something the other projects could use. This project's crosscheck: `docs/shared-learnings-check.md`.
